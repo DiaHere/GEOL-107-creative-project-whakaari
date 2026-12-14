@@ -55,10 +55,8 @@ button:active{transform:translateY(1px)}
 svg{max-width:100%;height:auto;display:block}
 .sky{fill:var(--bg)}.rock{fill:#6d7a7c}.lake{fill:var(--steam);opacity:.8}
 .seal{fill:#3b4648}.chamber{fill:var(--line)}.gas{fill:var(--gas);opacity:.85}
-.puff circle{fill:var(--muted);opacity:.85}
+.puff circle{fill:#8a979a}
 .svgt{font:12px var(--display);fill:var(--ink)}
-.puff.go{animation:puff 1.6s ease-out forwards}
-@keyframes puff{0%{opacity:0;transform:translateY(40px) scale(.4)}20%{opacity:1}100%{opacity:0;transform:translateY(-30px) scale(1.5)}}
 .shake{animation:shake .5s}
 @keyframes shake{0%,100%{transform:translateX(0)}20%{transform:translateX(-3px)}40%{transform:translateX(3px)}60%{transform:translateX(-2px)}80%{transform:translateX(2px)}}
 .gauge-row{display:flex;align-items:center;gap:12px;margin-top:10px;font-family:var(--display);font-weight:600;font-size:15px}
@@ -117,15 +115,15 @@ input[type=range]{width:100%;accent-color:var(--accent);height:32px}
   <div class="tool" aria-live="polite">
     <p class="tool-label">Pressure model</p>
     <p class="help">Click or hold Add heat. The seal has a strength you cannot see.</p>
-    <svg id="crater" viewBox="0 0 320 190" role="img" aria-label="Cross-section of a volcano. Gas collects in a chamber under a rock seal.">
-      <rect x="0" y="0" width="320" height="190" class="sky"/>
+    <svg id="crater" viewBox="0 -30 320 220" role="img" aria-label="Cross-section of a volcano. Gas collects in a chamber under a rock seal.">
+      <rect x="0" y="-30" width="320" height="220" class="sky"/>
       <path d="M0 120 L70 80 L110 70 L210 70 L250 80 L320 120 L320 190 L0 190 Z" class="rock"/>
       <ellipse cx="160" cy="72" rx="48" ry="7" class="lake"/>
       <rect x="112" y="104" width="96" height="10" class="seal"/>
       <rect x="112" y="114" width="96" height="62" class="chamber"/>
       <rect id="gas" x="112" y="176" width="96" height="0" class="gas"/>
       <g id="puff" class="puff" opacity="0">
-        <circle cx="160" cy="58" r="16"/><circle cx="140" cy="40" r="20"/><circle cx="178" cy="32" r="24"/><circle cx="156" cy="12" r="18"/>
+        <circle cx="160" cy="60" r="18"/><circle cx="138" cy="44" r="22"/><circle cx="182" cy="40" r="24"/><circle cx="150" cy="22" r="22"/><circle cx="178" cy="14" r="20"/><circle cx="160" cy="-2" r="16"/>
       </g>
       <text x="216" y="112" class="svgt">seal</text>
       <text x="216" y="150" class="svgt">gas and steam</text>
@@ -213,6 +211,10 @@ const EV=[{"t": 0, "when": "Mid-November 2019", "public": "The Volcanic Alert Le
 const $=id=>document.getElementById(id);
 /* pressure model */
 let p=0,limit=0,burst=false,held=false,raf=null;
+const PF=$('puff');const RM=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
+function puffAt(k){const dy=30-40*k,sc=.4+.75*k;PF.setAttribute('transform','translate(160 '+(60+dy)+') scale('+sc+') translate(-160 -60)');PF.setAttribute('opacity',(.95*Math.min(1,k*3)).toFixed(2));}
+function showPuff(){if(RM){puffAt(1);return;}const t0=performance.now();(function f(t){const k=Math.min(1,(t-t0)/900);puffAt(1-Math.pow(1-k,3));if(k<1)requestAnimationFrame(f);})(t0);}
+function hidePuff(){PF.setAttribute('opacity','0');PF.removeAttribute('transform');}
 function newLimit(){limit=45+Math.random()*50;}
 newLimit();
 function setP(v){p=Math.min(100,v);$('gauge-fill').style.width=p+'%';$('gauge').setAttribute('aria-valuenow',Math.round(p));
@@ -224,7 +226,7 @@ function startHeat(){ if(burst)return; setP(p+12+Math.random()*6); $('seal-statu
 function stopHeat(){held=false;}
 function doBurst(){burst=true;held=false;
   $('seal-status').textContent=SEAL.status_burst+' '+SEAL.result.replace('{p}',Math.round(p));
-  const pf=$('puff');pf.classList.remove('go');void pf.getBoundingClientRect();pf.classList.add('go');
+  showPuff();
   $('crater').classList.add('shake');$('heat').hidden=true;$('reset').hidden=false;$('reset').focus();}
 const hb=$('heat');
 hb.addEventListener('pointerdown',e=>{e.preventDefault();try{hb.setPointerCapture(e.pointerId);}catch(_){ }startHeat();});
@@ -232,7 +234,7 @@ hb.addEventListener('pointerdown',e=>{e.preventDefault();try{hb.setPointerCaptur
 hb.addEventListener('keydown',e=>{if((e.key===' '||e.key==='Enter')&&!e.repeat){e.preventDefault();startHeat();}});
 hb.addEventListener('keyup',e=>{if(e.key===' '||e.key==='Enter')stopHeat();});
 hb.addEventListener('contextmenu',e=>e.preventDefault());
-$('reset').addEventListener('click',()=>{burst=false;newLimit();setP(0);$('puff').classList.remove('go');$('crater').classList.remove('shake');
+$('reset').addEventListener('click',()=>{burst=false;newLimit();setP(0);hidePuff();$('crater').classList.remove('shake');
   $('seal-status').textContent=SEAL.status_idle;$('reset').hidden=true;$('heat').hidden=false;$('heat').focus();});
 /* alert levels */
 function showLevel(){const v=+$('lvl').value;const it=LV.items[v];$('lvl-num').textContent=v;$('lvl-name').textContent=it.name;
